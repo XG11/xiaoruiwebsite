@@ -1,0 +1,495 @@
+<!DOCTYPE HTML>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+    <title>Multimodal Tactile Perception for Precision Connector Assembly | Xiaorui Gu</title>
+    <meta name="author" content="Xiaorui Gu">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="../images/favicon/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" type="text/css" href="../stylesheet.css">
+
+    <style>
+      .container { max-width: 800px; margin: 0 auto; }
+      p { margin: 0 0 1em 0; line-height: 1.5; }
+      h2 { margin: 0.2em 0 0.6em 0; }
+      h3 { font-family: 'Lato', Verdana, Helvetica, sans-serif; font-size: 16px; font-weight: 700; margin: 1.4em 0 0.5em 0; }
+      .muted a { color: #666; text-decoration: none; }
+      .muted { color: #666; font-size: 0.9em; text-align: center; padding: 20px; }
+      table { border: 0; border-spacing: 0; border-collapse: separate; width: 100%; }
+      ul, ol { padding-left: 20px; }
+      li { margin-bottom: 6px; line-height: 1.5; }
+      .results { border-collapse: collapse; width: auto; margin: 6px 0 14px 0; }
+      .results th, .results td { padding: 4px 14px; text-align: left; }
+      .results th { border-bottom: 1px solid #ccc; font-weight: 700; }
+      .results tr:last-child td { border-bottom: 1px solid #ccc; }
+      .results td.num, .results th.num { text-align: right; }
+      .figure { text-align: center; margin: 10px 0 18px 0; }
+      .figure img { width: 100%; height: auto; display: block; margin: auto; }
+      .caption { color: #666; font-size: 0.95em; margin-top: 6px; text-align: left; }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+
+      <!-- Back link -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px 16px 0 16px;width:100%;vertical-align:middle">
+              <a href="../index.html">&larr; Xiaorui Gu</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Title -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <p class="name" style="font-size:2.0em;font-weight:bold;margin:0 0 10px 0;padding-top:0;">
+                Multimodal Tactile Perception for Precision Connector Assembly
+              </p>
+              <p style="margin:0;">
+                A project at Northwestern's HAND ERC
+                <br>
+                <em>Summer 2026 – Present</em>
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- TL;DR -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>In Short</h2>
+              <p>
+                Plugging a board-to-board (BTB) connector together looks like one motion,
+                but it is really two contact events: <b>alignment</b>, when the plug drops
+                into place over the socket, and <b>insertion</b>, when it is pressed down to
+                make the connection. I built a handheld device that records touch, force,
+                vibration, and sound during this task, trained a detector for each event,
+                and then ran a series of ablation studies to ask a simple question:
+                <i>what information does each event actually need?</i>
+              </p>
+              <p>
+                The short answer is that the two events are very different. Insertion is
+                nearly solved: a learned model reaches F1&nbsp;=&nbsp;0.985, and even a
+                hand-designed force rule gets 0.982. Alignment is much harder
+                (F1&nbsp;=&nbsp;0.725). It needs several sensors working together and
+                seconds of history, and a force rule clearly cannot do it. Different contact
+                events need different sensing, which matters when choosing sensors for a
+                robot.
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Motivation -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>Why Connectors?</h2>
+              <p>
+                BTB connector assembly is a compact example of contact-rich manipulation.
+                The parts are small (the connector here has a 0.4&nbsp;mm pitch), the
+                tolerances are tight, and the plug hides the socket from any camera at
+                exactly the moment that matters. An operator has to feel their way into
+                alignment and then apply the right force to complete the insertion. That is
+                what makes it hard for robots, and also what makes it interesting: almost
+                all the useful information is in contact, not in vision.
+              </p>
+              <p>
+                It is tempting to put every available sensor on the tool and let a network
+                sort it out. But sensors cost bandwidth, compute, and integration effort,
+                and a robot may only be able to carry a few. So instead of assuming more
+                sensors always help, the goal of this project was to measure which sensing
+                information is <i>necessary</i> and which is <i>redundant</i> for each
+                stage of the task. The device is handheld for now, but the analysis is
+                meant to inform future robotic assembly systems.
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Device -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>The Device</h2>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table style="margin-top:-16px;">
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:42%;vertical-align:middle;text-align:center;">
+              <img src="../images/btb/device.png"
+                   alt="Handheld sensing device with IMU, 6-axis F/T sensor, directional microphone, and GelSight Mini"
+                   style="width:100%;max-width:320px;height:auto;display:block;margin:auto;">
+            </td>
+            <td style="padding:8px;width:58%;vertical-align:middle">
+              <p>
+                The handheld device carries four sensors, each giving a different physical
+                view of the contact:
+              </p>
+              <ul style="margin:0;">
+                <li><b>GelSight Mini</b> (18.8&nbsp;Hz): a camera-based tactile sensor that sees how the gel deforms at the contact.</li>
+                <li><b>6-axis force/torque</b> (1&nbsp;kHz): normal and shear forces and torques.</li>
+                <li><b>IMU</b> (6.5&nbsp;kHz): handle motion and vibration.</li>
+                <li><b>Directional microphone</b> (48&nbsp;kHz): acoustic transients like clicks.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Task and data -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>The Task and the Data</h2>
+              <p>
+                The connector is a Hirose DF40C. The socket is fixed in the middle of a
+                3D-printed stage, and the plug is picked up by the GelSight with a piece of
+                double-sided tape. The operator slides the plug over the stage to search
+                for the socket, feels it drop into place (alignment), and then pushes down
+                to complete the connection (insertion).
+              </p>
+              <div class="figure">
+                <img src="../images/btb/align_insert.png" alt="Alignment: sliding the plug over the stage; insertion: pressing down"
+                     style="max-width:560px;">
+                <p class="caption">Alignment: the plug is slid over the stage until it settles over the socket. Insertion: it is pressed straight down.</p>
+              </div>
+              <p>
+                I recorded 181 sessions in October 2026, each about 65&nbsp;s long with
+                several repetitions of the task. They include clean sessions, sessions with
+                background noise, and "fail" sessions where the operator searches but never
+                aligns. Ten sessions were held out as a fixed test set (56 insertions and 30
+                alignments). A second test set of ten sessions was recorded four weeks
+                later with a new connector of the same model (50 insertions, 45
+                alignments) to check how well the results transfer.
+              </p>
+              <p>
+                Alignment labels come from an automatic electrical-contact check on the
+                recording station. Insertion labels were added by hand from the moment of
+                full electrical connection and the force signature. This difference in
+                labeling turns out to matter later.
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Detector -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>The Detector</h2>
+              <div class="figure">
+                <img src="../images/btb/model.png" alt="Detector schematic: per-sensor encoders, gate, LSTM, event probability"
+                     style="max-width:600px;">
+                <p class="caption">Each sensor has its own encoder. A learned gate weights the sensors, and an LSTM fuses them over time into one event probability.</p>
+              </div>
+              <p>
+                The same architecture is trained separately for alignment and for insertion.
+                The IMU and microphone signals are turned into spectrograms and encoded by
+                small 2D CNNs, the force/torque window by a 1D CNN, and each GelSight frame
+                by a frozen ImageNet ResNet18 followed by a small MLP. A learned
+                <b>modality gate</b> scales each sensor's embedding frame by frame, and a
+                causal LSTM looks back over the last 64 GelSight frames (about 3.4&nbsp;s)
+                to output an event probability every ~53&nbsp;ms. The model only uses
+                current and past data, so it can run live.
+              </p>
+              <p>
+                A detection counts as correct if it lands within &plusmn;0.5&nbsp;s of a
+                labeled event. The main metric is event-level F1, together with false
+                alarms per minute and timing error. Every configuration was trained with
+                three random seeds, and I report the mean.
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Experiments -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>What I Tested</h2>
+              <p>
+                Each experiment changes one thing and asks how each detector responds:
+              </p>
+              <ul>
+                <li><b>Sensors:</b> retrain with one sensor removed, or with only one sensor, and separately mask a sensor in an already-trained model.</li>
+                <li><b>History:</b> retrain with 0.4&nbsp;s to 6.8&nbsp;s of past context.</li>
+                <li><b>Force-only baseline:</b> can a hand-designed force rule match the learned model?</li>
+                <li><b>Sampling rate:</b> lower each sensor's rate, one at a time.</li>
+                <li><b>Gate:</b> remove the learned gate and retrain.</li>
+                <li><b>Transfer:</b> score everything on the new-connector test set without retraining.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Results -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>What I Found</h2>
+
+              <h3>1. Insertion is nearly solved, and force is enough</h3>
+              <p>
+                Insertion leaves a clear mark in the force signal: a short 10&ndash;20&nbsp;ms
+                vibration on top of the large press-down peak. A hand-designed rule that
+                looks for this vibration while the operator is pressing reaches
+                F1&nbsp;=&nbsp;0.982 when its threshold is tuned on the training data,
+                essentially the same as the learned model (0.985). Even with a label-free
+                threshold it still finds 55 of 56 insertions (F1&nbsp;=&nbsp;0.924).
+              </p>
+              <div class="figure">
+                <img src="../images/btb/force_z.png" alt="Normal force trace around an alignment and an insertion"
+                     style="max-width:620px;">
+                <p class="caption">Normal force around one assembly. Insertion is a large press with a sharp vibration (circled); alignment leaves a much subtler trace.</p>
+              </div>
+              <p>
+                The learned insertion detector is also very robust. It stays at
+                F1&nbsp;&ge;&nbsp;0.988 when any single sensor is removed, works with only
+                0.43&nbsp;s of history, and every multi-sensor model stays at
+                0.98&ndash;1.00 when any one sensor's sampling rate is reduced.
+              </p>
+              <p>
+                One caveat: this says as much about the data as about the problem. Almost
+                every hard press in these recordings ends in a successful insertion. The
+                data contain almost no jammed, misaligned, or partly seated connectors,
+                which is exactly where a force rule would be expected to fail on a robot.
+              </p>
+
+              <h3>2. Alignment needs several sensors together</h3>
+              <p>
+                Alignment is a different story. Removing force/torque costs the most
+                (&minus;0.077 F1), followed by GelSight (&minus;0.047) and the IMU
+                (&minus;0.034), while removing the microphone does not hurt. GelSight on
+                its own is the weakest single sensor (F1&nbsp;=&nbsp;0.534), which was a
+                bit surprising for a tactile project. No single-sensor model matches the
+                full model on validation data.
+              </p>
+              <table class="results">
+                <thead>
+                  <tr><th>Configuration</th><th class="num">Insertion F1</th><th class="num">Alignment F1</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>All four sensors</td><td class="num">0.985</td><td class="num">0.725</td></tr>
+                  <tr><td>No GelSight</td><td class="num">0.988</td><td class="num">0.678</td></tr>
+                  <tr><td>No force/torque</td><td class="num">0.997</td><td class="num">0.648</td></tr>
+                  <tr><td>No IMU</td><td class="num">0.997</td><td class="num">0.691</td></tr>
+                  <tr><td>No microphone</td><td class="num">0.991</td><td class="num">0.738</td></tr>
+                  <tr><td>GelSight only</td><td class="num">0.961</td><td class="num">0.534</td></tr>
+                  <tr><td>Force/torque only</td><td class="num">0.988</td><td class="num">0.653</td></tr>
+                </tbody>
+              </table>
+              <div class="figure">
+                <img src="../images/btb/orig_E2_sensors.png" alt="Sensor-subset ablation results" style="max-width:460px;">
+                <p class="caption">Retraining with sensor subsets. Insertion (blue) barely moves; alignment (orange) depends on which sensors remain. Dashed lines show the tuned force rules.</p>
+              </div>
+              <p>
+                Looking inside the force signal, no single group of force channels is
+                essential for alignment, because the information is spread across shear
+                forces and moments. The normal force does help with one thing: without it,
+                the model raises more false alarms, because it can no longer tell whether
+                the operator is actually pressing.
+              </p>
+
+              <h3>3. Alignment needs seconds of history; insertion does not</h3>
+              <p>
+                Alignment improves steadily as the model sees more of the past, and false
+                alarms drop by more than half. The trend has not leveled off at 6.8&nbsp;s,
+                so longer memory might help further. Insertion is flat across the whole
+                range.
+              </p>
+              <table class="results">
+                <thead>
+                  <tr><th>History</th><th class="num">Insertion F1</th><th class="num">Alignment F1</th><th class="num">Alignment false alarms / min</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>0.43 s</td><td class="num">0.985</td><td class="num">0.557</td><td class="num">1.32</td></tr>
+                  <tr><td>0.85 s</td><td class="num">0.973</td><td class="num">0.656</td><td class="num">1.02</td></tr>
+                  <tr><td>1.71 s</td><td class="num">0.994</td><td class="num">0.699</td><td class="num">0.98</td></tr>
+                  <tr><td>3.41 s (default)</td><td class="num">0.985</td><td class="num">0.725</td><td class="num">0.86</td></tr>
+                  <tr><td>6.82 s</td><td class="num">0.988</td><td class="num">0.775</td><td class="num">0.58</td></tr>
+                </tbody>
+              </table>
+              <p>
+                An efficient system therefore does not need to give both events the same
+                temporal context.
+              </p>
+
+              <h3>4. Learning mainly buys precision</h3>
+              <p>
+                For alignment, the best force rule (shear vibration in a moderate force
+                band) reaches F1&nbsp;=&nbsp;0.567 tuned and 0.463 untuned, against 0.725
+                for the learned model. Interestingly, the rule and the model find a similar
+                share of events (63% vs. 74%). The real difference is false alarms: the
+                rule fires 1.7&ndash;3.1 times per minute, the model 0.86. A force rule
+                responds to any vibration in its force band (sliding, bumps, a press that
+                does not complete), while the learned model can use the other sensors and
+                several seconds of context to reject most of them.
+              </p>
+              <div class="figure">
+                <img src="../images/btb/orig_E5_force_baseline.png" alt="Force rule versus learned model" style="max-width:700px;">
+                <p class="caption">Force rules (dotted: label-free threshold, hatched: tuned) versus the learned model (solid). (a) F1, precision, recall; (b) false alarms per minute; (c) timing error.</p>
+              </div>
+
+              <h3>5. Lower sampling rates are fine, and the gate is optional</h3>
+              <p>
+                Reducing any one sensor's sampling rate does not hurt the full models
+                beyond seed-to-seed noise. Single-sensor models are more sensitive: the
+                force-only alignment model holds down to 50&nbsp;Hz but drops sharply at
+                20&nbsp;Hz, and microphone-only models degrade below 16&nbsp;kHz. As a
+                hypothesis to test next, IMU at 0.8&nbsp;kHz, microphone at 2&nbsp;kHz,
+                force/torque at 50&nbsp;Hz, and GelSight at 10&nbsp;Hz might be enough
+                together.
+              </p>
+              <p>
+                Removing the learned gate does not change accuracy for either event. The
+                gate is still useful as a window into the model: its weights change over
+                time, for example favoring the IMU just before alignment and dipping for
+                all sensors at the moment of insertion.
+              </p>
+
+              <h3>6. Transfer to a new connector: insertion holds, alignment does not</h3>
+              <p>
+                On the second test set (new connector, four weeks later, and a different
+                way of holding the device), insertion transfers reasonably well, but
+                alignment drops by half.
+              </p>
+              <table class="results">
+                <thead>
+                  <tr><th>Event</th><th>Detector</th><th class="num">Original test F1</th><th class="num">New connector F1</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Insertion</td><td>Learned model</td><td class="num">0.985</td><td class="num">0.862</td></tr>
+                  <tr><td></td><td>Force rule (tuned)</td><td class="num">0.982</td><td class="num">0.821</td></tr>
+                  <tr><td>Alignment</td><td>Learned model</td><td class="num">0.725</td><td class="num">0.356</td></tr>
+                  <tr><td></td><td>Force rule (tuned)</td><td class="num">0.567</td><td class="num">0.268</td></tr>
+                </tbody>
+              </table>
+              <p>
+                Digging into where the alignment detections land explained a large part of
+                this. On the new connector, the model often fires 0.5&ndash;1.5&nbsp;s
+                <i>before</i> the label. The label marks electrical contact, but the model
+                responds to the mechanical event that comes first: the plug dropping into
+                the groove, which is also what the operator feels and would call "aligned."
+                On the old connector these two moments nearly coincided; on the new one they
+                separate. Counting detections up to 1.5&nbsp;s early as correct raises
+                new-connector alignment F1 from 0.36 to 0.54, so about half of the gap is a
+                label-definition problem rather than a detection failure. The other half is
+                real: the model is less confident on the new part.
+              </p>
+              <div class="figure">
+                <img src="../images/btb/detection_lag.png" alt="Detection timing on old and new connector" style="max-width:700px;">
+                <p class="caption">Detection timing on the old (blue) and new (red) connector. Left: detection minus label (gray band = &plusmn;0.5&nbsp;s tolerance). Middle: average model output around the label. Right: F1 if early detections are allowed.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Live demo -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>Running It Live</h2>
+              <p>
+                To check that the detector is fast enough to be useful, I also ran both
+                models live on a laptop connected to the device. While the operator
+                searches, a blue LED on the handle breathes slowly; when alignment is
+                detected it flashes, and the insertion model is armed; when insertion is
+                detected, both LEDs stay on.
+              </p>
+              <div class="figure">
+                <img src="../images/btb/live_demo.png" alt="Live demo probabilities and latency histogram" style="max-width:640px;">
+                <p class="caption">(a) Alignment and (b) insertion probability during part of a live session; triangles mark detections. (c) Latency from GelSight frame to output probability.</p>
+              </div>
+              <p>
+                Over 49 live runs (about 7.2 hours), the system processed 486,175 frames at
+                an average of 18.7&nbsp;Hz and dropped only 16. The median latency from
+                camera frame to output was 54&nbsp;ms with the alignment model alone and
+                60&nbsp;ms with both models, so the detector keeps up with the camera in
+                real time. The live runs have no ground-truth labels yet, so this shows that
+                the system works in real time, not how accurate it is live.
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Limitations -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>Limitations</h2>
+              <ul>
+                <li><b>Small, narrow data.</b> One connector model, one device, and mostly one operator, with very few failed attempts as hard negatives.</li>
+                <li><b>Label definition.</b> Alignment is labeled by electrical contact, while the physics (and the model) follow the mechanical groove drop.</li>
+                <li><b>Limited test resolution.</b> With 30&ndash;56 events per test set, a single event moves F1 by about 0.01&ndash;0.03, so small differences should not be over-read.</li>
+                <li><b>Mixed changes in transfer.</b> The new-connector test also changed the holding posture and the time gap, and the current data cannot separate these effects.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Next steps -->
+      <table>
+        <tbody>
+          <tr>
+            <td style="padding:16px;width:100%;vertical-align:middle">
+              <h2>What's Next</h2>
+              <ul>
+                <li><b>Relabel alignment</b> by the mechanical groove drop instead of electrical contact, and rerun the alignment experiments.</li>
+                <li><b>Train across connectors and postures</b> to close the transfer gap.</li>
+                <li><b>Record deliberate failures</b> (jams, misaligned presses, partial seating) to test whether the near-perfect insertion results survive realistic mistakes.</li>
+                <li><b>Toward robots:</b> should alignment and insertion be separate skills at all? Alignment is exploratory lateral motion, insertion is controlled normal force, and the two interact. Studying how they should be coordinated, not just detected, is the path from event detection to closed-loop robotic assembly.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Footer -->
+      <table style="margin:30px 0 0 0;">
+        <tbody>
+          <tr>
+            <td class="muted">
+              © 2026 Xiaorui Gu |
+              <a href="https://jonbarron.info"
+                 target="_blank" rel="noopener" class="muted">
+                Template from jonbarron.info
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </body>
+</html>
