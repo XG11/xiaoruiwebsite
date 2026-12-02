@@ -346,8 +346,17 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>Real-Time Implementation</h2>
               <p>
-                I also implemented a real-time version of the two detectors on a laptop connected to the handheld device. During the search process, a blue LED on the handle pulses slowly. Once alignment is detected, the blue LED flashes and the insertion detector is activated. Once insertion is detected, both LEDs remain on.
+                I also implemented a real-time version of the two detectors on a laptop connected to the handheld device. A slowly pulsing blue LED on the handle indicates that the system is running. Once alignment is detected, the blue LED flashes and the insertion detector is activated. Once insertion is detected, both LEDs remain on.
               </p>
+              <div class="figure">
+                <video autoplay muted loop playsinline controls preload="metadata"
+                       poster="../images/btb/live_demo_poster.jpg"
+                       style="width:100%;max-width:640px;height:auto;display:block;margin:auto;border-radius:6px;">
+                  <source src="../images/btb/live_demo.mp4" type="video/mp4">
+                  Your browser does not support the video tag.
+                </video>
+                <p class="caption">Real-time detection on the handheld device: the LEDs on the handle show the detected alignment and insertion events.</p>
+              </div>
               <div class="figure">
                 <img src="../images/btb/live_demo.png" alt="Live demo probabilities and latency histogram" style="max-width:640px;">
                 <p class="caption">(a) Alignment and (b) insertion probability during part of a live session; triangles mark detections. (c) Latency from GelSight frame to output probability.</p>
@@ -367,7 +376,7 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>Limitations</h2>
               <ul>
-                <li><b>Small, narrow data.</b> One connector model, one device, and mostly one operator, with very few failed attempts as hard negatives.</li>
+                <li><b>Small dataset.</b> One connector model, one device, and mostly one operator, with very few failed attempts as hard negatives.</li>
                 <li><b>Label definition.</b> Alignment is labeled by electrical contact, while the physics (and the model) follow the mechanical groove drop.</li>
                 <li><b>Limited test resolution.</b> With 30&ndash;56 events per test set, a single event moves F1 by about 0.01&ndash;0.03, so small differences should not be over-read.</li>
                 <li><b>Mixed changes in transfer.</b> The new-connector test also changed the holding posture and the time gap, and the current data cannot separate these effects.</li>
