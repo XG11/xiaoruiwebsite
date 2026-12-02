@@ -302,8 +302,19 @@
                   <tr><td>No microphone</td><td class="num">0.991</td><td class="num">0.738</td></tr>
                   <tr><td>GelSight only</td><td class="num">0.961</td><td class="num">0.534</td></tr>
                   <tr><td>Force/torque only</td><td class="num">0.988</td><td class="num">0.653</td></tr>
+                  <tr><td>IMU only</td><td class="num">0.991</td><td class="num">0.703</td></tr>
+                  <tr><td>Microphone only</td><td class="num">0.956</td><td class="num">0.674</td></tr>
                 </tbody>
               </table>
+              <p>
+                IMU-only and microphone-only look strong for alignment on the test set, but
+                both fall well short of the full model on validation (&minus;0.10 and
+                &minus;0.12 F1), and IMU-only varies a lot between training runs
+                (&plusmn;0.15). With only 30 alignment events in the test set, the
+                single-sensor ranking is suggestive at best. The case for force/torque
+                comes from the leave-one-out and masking results, where removing it hurts
+                alignment the most.
+              </p>
               <div class="figure">
                 <img src="../images/btb/orig_E2_sensors.png" alt="Sensor-subset ablation results" style="max-width:460px;">
                 <p class="caption">Retraining with sensor subsets. Insertion (blue) barely moves; alignment (orange) depends on which sensors remain. Dashed lines show the tuned force rules.</p>
@@ -465,7 +476,6 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>What's Next</h2>
               <ul>
-                <li><b>Relabel alignment</b> by the mechanical groove drop instead of electrical contact, and rerun the alignment experiments.</li>
                 <li><b>Train across connectors and postures</b> to close the transfer gap.</li>
                 <li><b>Record deliberate failures</b> (jams, misaligned presses, partial seating) to test whether the near-perfect insertion results survive realistic mistakes.</li>
                 <li><b>Toward robots:</b> should alignment and insertion be separate skills at all? Alignment is exploratory lateral motion, insertion is controlled normal force, and the two interact. Studying how they should be coordinated, not just detected, is the path from event detection to closed-loop robotic assembly.</li>
