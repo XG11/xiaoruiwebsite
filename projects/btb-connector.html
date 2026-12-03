@@ -72,7 +72,7 @@
                      alt="Hirose DF40C board-to-board connector: product photos of the plug and socket, and the wired plug above the socket fixed in a 3D-printed stage"
                      style="max-width:640px;">
                 <p class="caption">
-                  The Hirose DF40C board-to-board connector used in this project: the wired plug (top) and the
+                  The Hirose DF40C board-to-board connector used in this project: the plug (top) and the
                   socket fixed in a 3D-printed stage. The images on the left are product photos from Digi-Key of the plug,
                   <a href="https://www.digikey.com/en/products/detail/hirose-electric-co-ltd/DF40C-50DP-0-4V-58/4282884" target="_blank" rel="noopener">DF40C-50DP-0.4V(58)</a>,
                   and the socket,
@@ -91,10 +91,18 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>Project Overview</h2>
               <p>
-                Board-to-board (BTB) connectors are widely used in electronic devices. Assembling a BTB connector requires us to perceive subtle and transient contact information, often under visual occlusion. In this project, I divided the assembly process into two contact events: <b>alignment</b>, when the plug drops into place over the socket, and <b>insertion</b>, when the plug is pressed down to complete the connection. I developed a handheld device to collect tactile images, force/torque, vibration, and audio data during the task, and trained a detector for each event. Through a series of ablation studies, I wanted to understand <i>what sensory information is relevant to the detection of each contact event.</i>
+                Board-to-board (BTB) connectors are widely used in electronic devices. 
+                Assembling a BTB connector requires us to perceive subtle and transient contact information, 
+                often under visual occlusion. In this project, I divided the assembly process into two contact events: <b>alignment</b>, 
+                when the plug drops into place over the socket, and <b>insertion</b>, when the plug is pressed down to complete the connection. 
+                So far, I have prototyped a handheld device to collect tactile images, force/torque, vibration, and audio data during the task, and trained a LSTM-based detector for each event. 
+                Through a series of ablation studies, I wanted to understand <i>what sensory information is relevant to the detection of each contact event.</i>
               </p>
               <p>
-                It is interesting to note how differently the two events respond to changes in sensing. For insertion, the learned model achieves an F1 score of 0.985, while a heuristic based on force alone achieves 0.982. Alignment is considerably more difficult (F1&nbsp;=&nbsp;0.725) and benefits from the integration of multiple sensing modalities and several seconds of historical information. This difference suggests that the sensory requirements of a manipulation task may vary even between different stages of the same task.
+                It is interesting to note how differently the two events respond to changes in sensing. 
+                For insertion, the learned model achieves an F1 score of 0.985, while a heuristic based on force alone achieves 0.982. 
+                Alignment is considerably more difficult (F1&nbsp;=&nbsp;0.725) and benefits from the integration of multiple sensing modalities and several seconds of historical information. 
+                This difference suggests that the sensory requirements of a manipulation task may vary even between different stages of the same task.
               </p>
             </td>
           </tr>
@@ -108,7 +116,9 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>Why Connectors?</h2>
               <p>
-                BTB connector assembly is an interesting example of contact-rich manipulation. The connector used in this project has a pitch of 0.4&nbsp;mm, and the small dimensions and tight tolerances make precise alignment difficult. Meanwhile, the plug itself occludes the socket as the two parts approach each other. When performing this task by hand, we naturally rely on subtle contact cues to determine whether the connector is aligned and how to proceed with insertion. How can we give robots a similar capability?
+                BTB connector assembly is an interesting example of contact-rich manipulation. 
+                The connector used in this project has a pitch of 0.4&nbsp;mm, and the small dimensions and tight tolerances make precise alignment difficult. 
+                Meanwhile, the plug itself occludes the socket as the two parts approach each other. When performing this task by hand, we naturally rely on subtle contact cues to determine whether the connector is aligned and how to proceed with insertion. How can we give robots a similar capability?
               </p>
               <p>
                 One approach is to integrate as many sensing modalities as possible and allow a learned model to extract the relevant information. However, each additional sensor introduces requirements in terms of bandwidth, computation, and hardware integration. Rather than assuming that more sensory information is always beneficial, I wanted to investigate what information is necessary and what information may be redundant at different stages of the task. Although the current experiments are conducted with a handheld device, the goal is to inform the design of a tactile perception system for robotic assembly.
@@ -142,10 +152,10 @@
                 I developed a handheld device integrating four sensing modalities to capture different aspects of the contact interaction:
               </p>
               <ul style="margin:0;">
-                <li><b>GelSight Mini</b> (18.8&nbsp;Hz): a camera-based tactile sensor that sees how the gel deforms at the contact.</li>
-                <li><b>6-axis force/torque</b> (1&nbsp;kHz): normal and shear forces and torques.</li>
-                <li><b>IMU</b> (6.5&nbsp;kHz): handle motion and vibration.</li>
-                <li><b>Directional microphone</b> (48&nbsp;kHz): acoustic transients like clicks.</li>
+                <li><b>GelSight Mini</b> (real-time: 18.8&nbsp;Hz, datasheet: 25&nbsp;Hz): a camera-based tactile sensor that sees how the gel deforms at the contact.</li>
+                <li><b>6-axis force/torque</b> (real-time: 1&nbsp;kHz): normal and shear forces and torques.</li>
+                <li><b>IMU</b> (real-time: 6.5&nbsp;kHz, datasheet: 6.6&nbsp;kHz): handle motion and vibration.</li>
+                <li><b>Directional microphone</b> (real-time: 48&nbsp;kHz): acoustic transients like clicks.</li>
               </ul>
             </td>
           </tr>
@@ -189,10 +199,11 @@
                 <p class="caption">Each sensor has its own encoder. A learned gate weights the sensors, and an LSTM fuses them over time into one event probability.</p>
               </div>
               <p>
-                I used the same model architecture to train separate detectors for alignment and insertion. The IMU and audio signals are first converted into spectrograms and processed by small 2D CNNs. Force/torque data are processed by a 1D CNN, while each GelSight image is processed by a frozen ImageNet-pretrained ResNet18 followed by a small MLP. A learned <b>modality gate</b> weights the embedding of each modality at each time step. A causal LSTM then integrates the information from the past 64 GelSight frames (approximately 3.4&nbsp;s) and outputs an event probability every ~53&nbsp;ms. Since the model only uses current and past sensory information, it can be used for real-time detection.
+                I used the same model architecture to train separate detectors for alignment and insertion. The IMU and audio signals are first converted into spectrograms and processed by small 2D CNNs. Force/torque data are processed by a 1D CNN, while each GelSight image is processed by a frozen ImageNet-pretrained ResNet18 followed by a small MLP. A learned <b>modality gate</b> weights the embedding of each modality at each time step.
+                 A causal LSTM then integrates the information from the past (by default) 64 GelSight frames (approximately 3.4&nbsp;s) and outputs an event probability every ~53&nbsp;ms. Since the model only uses current and past sensory information, it can be used for real-time detection.
               </p>
               <p>
-                A detection is considered correct if it occurs within &plusmn;0.5&nbsp;s of the labeled event. I primarily evaluate the models using event-level F1 scores, along with false alarms per minute and detection timing error. Each configuration was trained with three random seeds, and the mean results are reported.
+                A detection is considered correct if it occurs within &plusmn;0.5&nbsp;s of the labeled event. Given the small dataset size and limited number of negative examples, I primarily evaluate the models using event-level F1 scores, along with false positives per minute and detection timing error. Each configuration was trained with three random seeds, and the mean results are reported.
               </p>
             </td>
           </tr>
@@ -228,9 +239,9 @@
             <td style="padding:16px;width:100%;vertical-align:middle">
               <h2>Results and Discussion</h2>
 
-              <h3>1. Force information is sufficient for insertion detection in the current dataset</h3>
+              <h3>1. Normal force information is sufficient for insertion detection in the current dataset</h3>
               <p>
-                One observation from the force data is that insertion is often accompanied by a short vibration lasting approximately 10&ndash;20&nbsp;ms during the downward press. Based on this observation, I developed a heuristic that detects this vibration while the operator is applying a downward force. With a threshold tuned on the training data, the heuristic achieves an F1 score of 0.982, which is comparable to that of the learned model (0.985). Even without using event labels to determine the threshold, it detects 55 out of 56 insertion events (F1&nbsp;=&nbsp;0.924).
+                One observation from the force data is that insertion is often accompanied by a short vibration lasting approximately 10&ndash;20&nbsp;ms during the downward press. Based on this observation, I developed a heuristic that detects this vibration while the operator is applying a downward force. With a threshold tuned on the training data for this specific connector, the heuristic achieves an F1 score of 0.982, which is comparable to that of the learned model (0.985). Even without using event labels to determine the threshold, it detects 55 out of 56 insertion events (F1&nbsp;=&nbsp;0.924).
               </p>
               <div class="figure">
                 <img src="../images/btb/force_z.png" alt="Normal force trace around an alignment and an insertion"
@@ -238,10 +249,13 @@
                 <p class="caption">Normal force around one assembly. Insertion is a large press with a sharp vibration (circled).</p>
               </div>
               <p>
-                The learned insertion detector is also relatively insensitive to changes in the available sensory information. Removing any individual sensor results in an F1 score of at least 0.988. The detector performs well with only 0.43&nbsp;s of historical information, and the multi-sensor models maintain F1 scores of 0.98&ndash;1.00 when the sampling rate of any individual sensor is reduced.
+                The learned insertion detector is also relatively insensitive to changes in the available sensory information. Removing any individual sensor results in an F1 score of at least 0.988. The detector performs well with only 0.43&nbsp;s of historical information,
+                 and the multi-sensor models maintain F1 scores of 0.98&ndash;1.00 when the sampling rate of any individual sensor is reduced.
               </p>
               <p>
-                However, it is important to consider the limitations of the dataset when interpreting these results. Almost every hard press in the current dataset results in a successful insertion. There are very few instances of jamming, pressing while misaligned, or partial insertion. Whether a force-based heuristic can distinguish these contact events from successful insertion remains to be investigated.
+                However, it is important to consider the limitations of the dataset when interpreting these results. 
+                Almost every hard press in the current dataset results in a successful insertion. There are very few instances of jamming, pressing while misaligned, 
+                or partial insertion. Whether a force-based heuristic can distinguish these contact events from successful insertion remains to be investigated.
               </p>
 
               <h3>2. Alignment benefits from multimodal sensing</h3>
@@ -328,7 +342,13 @@
                 </tbody>
               </table>
               <p>
-                When I examined the timing of the alignment detections, I noticed that many detections on the new connector occurred 0.5&ndash;1.5&nbsp;s <i>before</i> the labeled events. An interesting distinction here is between mechanical alignment, when the plug drops into the groove and the operator feels that it is aligned, and the subsequent occurrence of electrical contact, which is used as the ground truth. These two events occur almost simultaneously on the original connector but are separated in time on the new connector. Allowing detections up to 1.5&nbsp;s before the label increases the alignment F1 score from 0.36 to 0.54. This suggests that approximately half of the observed performance gap may be attributed to the definition of the ground truth. The remaining gap still warrants investigation, as the model also exhibits lower confidence on the new connector.
+                When I examined the timing of the alignment detections, I noticed that many detections on the new connector occurred 0.5&ndash;1.5&nbsp;s <i>before</i> the labeled events. 
+                An interesting distinction here is between mechanical alignment, when the plug drops into the groove and the operator feels that it is aligned, 
+                and the subsequent occurrence of electrical contact, which is used as the ground truth. 
+                These two events occur almost simultaneously on the original connector but are separated in time on the new connector.
+                 Allowing detections up to 1.5&nbsp;s before the label increases the alignment F1 score from 0.36 to 0.54. 
+                 This suggests that approximately half of the observed performance gap may be attributed to the definition of the ground truth. 
+                 The remaining gap still need investigation, as the model also exhibits lower confidence on the new connector.
               </p>
               <div class="figure">
                 <img src="../images/btb/detection_lag.png" alt="Detection timing on old and new connector" style="max-width:700px;">
@@ -362,7 +382,7 @@
                 <p class="caption">(a) Alignment and (b) insertion probability during part of a live session; triangles mark detections. (c) Latency from GelSight frame to output probability.</p>
               </div>
               <p>
-                Across 49 real-time runs (approximately 7.2 hours), the system processed 486,175 frames at an average rate of 18.7&nbsp;Hz, with only 16 dropped frames. The median latency from the acquisition of a GelSight frame to the output probability was 54&nbsp;ms when running only the alignment detector and 60&nbsp;ms when running both detectors. The results demonstrate the feasibility of running the detectors at the acquisition rate of the tactile images. However, since ground-truth labels have not yet been obtained for these runs, the detection accuracy during real-time operation remains to be evaluated.
+                Real-time reliability: Across 49 real-time runs (approximately 7.2 hours), the system processed 486,175 frames at an average rate of 18.7&nbsp;Hz, with only 16 dropped frames. The median latency from the acquisition of a GelSight frame to the output probability was 54&nbsp;ms when running only the alignment detector and 60&nbsp;ms when running both detectors. The results demonstrate the feasibility of running the detectors at the acquisition rate of the tactile images. However, since ground-truth labels have not yet been obtained for these runs, the detection accuracy during real-time operation remains to be evaluated.
               </p>
             </td>
           </tr>
